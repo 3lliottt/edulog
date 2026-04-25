@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Hisobotlar — MektepControl{% endblock %}
+{% block topbar_title %}📊 Hisobotlar{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">Davomat hisoboti</h1>
+</div>
+
+<!-- Filter -->
+<div class="card" style="margin-bottom:20px;">
+  <div class="card-body">
+    <form method="get" style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;">
+      <div class="form-group" style="margin:0;">
+        <label>Boshlanish sanasi</label>
+        <input type="date" name="from" value="{{ from_date }}">
+      </div>
+      <div class="form-group" style="margin:0;">
+        <label>Tugash sanasi</label>
+        <input type="date" name="to" value="{{ to_date }}">
+      </div>
+      <button class="btn btn-primary">🔍 Ko'rsatish</button>
+    </form>
+  </div>
+</div>
+
+<!-- Jami statistika -->
+{% if att %}
+{% set total_checked = att | selectattr('check_in_time') | list | length %}
+{% set total_late = att | selectattr('late_reason') | list | length %}
+<div class="stats-grid" style="margin-bottom:20px;">
+  <div class="stat-card blue"><div class="stat-value">{{ att | length }}</div><div class="stat-label">Jami yozuvlar</div></div>
+  <div class="stat-card green"><div class="stat-value">{{ total_checked }}</div><div class="stat-label">Kelgan</div></div>
+  <div class="stat-card orange"><div class="stat-value">{{ total_late }}</div><div class="stat-label">Kechikkan</div></div>
+  <div class="stat-card red"><div class="stat-value">{{ att | length - total_checked }}</div><div class="stat-label">Kelmagan</div></div>
+</div>
+{% endif %}
+
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Sana</th>
+          <th>O'qituvchi</th>
+          <th>Kelgan</th>
+          <th>Ketgan</th>
+          <th>Usul</th>
+          <th>Kechikish sababi</th>
+          <th>Holat</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for a in att %}
+        <tr>
+          <td>{{ a.date }}</td>
+          <td><strong>{{ uid_map.get(a.teacher_id, 'ID: ' ~ a.teacher_id) }}</strong></td>
+          <td>{{ a.check_in_time.strftime('%H:%M') if a.check_in_time else '—' }}</td>
+          <td>{{ a.check_out_time.strftime('%H:%M') if a.check_out_time else '—' }}</td>
+          <td>
+            {% if a.check_in_method == 'geo' %}📍 GPS
+            {% elif a.check_in_method == 'wifi' %}📶 Wi-Fi
+            {% else %}—{% endif %}
+          </td>
+          <td style="max-width:200px;font-size:.8rem;color:var(--danger);">
+            {{ a.late_reason or '' }}
+          </td>
+          <td>
+            <span class="badge badge-{{ a.status_label }}">
+              {{ {'active':'Faol','inactive':'Noaktiv','finished':'Tugadi','not_checked_in':'Kelmagan'}.get(a.status_label,'—') }}
+            </span>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" style="text-align:center;padding:32px;color:var(--gray-400);">
+          Bu muddat uchun ma'lumot topilmadi
+        </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

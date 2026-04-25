@@ -1,0 +1,79 @@
+{% extends "admin/base.html" %}
+{% block title %}Zamenalar — EduLog{% endblock %}
+{% block topbar_title %}O'rinbosar O'qituvchilarni Tayinlash{% endblock %}
+
+{% block content %}
+<div class="card mb-4" style="margin-bottom: 24px;">
+    <div class="card-header">Yangi Zamena Tayinlash</div>
+    <div class="card-body">
+        <form method="POST" class="form-row" style="grid-template-columns: 1fr 2fr 1.5fr 1.5fr auto; align-items: end;">
+            <div class="form-group" style="margin-bottom:0;">
+                <label>Sana</label>
+                <input type="date" name="date" required>
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+                <label>Qaysi dars o'rniga?</label>
+                <select name="lesson_schedule_id" required>
+                    {% for ls in lessons %}
+                    <option value="{{ ls.id }}">
+                        {{ ["-", "Du", "Se", "Ch", "Pa", "Ju", "Sh", "Ya"][ls.day_of_week] }} 
+                        | {{ ls.lesson_number }}-dars 
+                        | {{ cls_map.get(ls.class_id, "?") }} 
+                        | {{ sub_map.get(ls.subject_id, "?") }}
+                        | Asl o'qituvchi: {{ tch_map.get(ls.teacher_id, "?") }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+                <label>Asl o'qituvchi</label>
+                <select name="original_teacher_id" required>
+                    {% for t in teachers %}<option value="{{ t.id }}">{{ t.full_name }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+                <label>O'rinbosar tayinlash</label>
+                <select name="substitute_teacher_id" required>
+                    {% for t in teachers %}<option value="{{ t.id }}">{{ t.full_name }}</option>{% endfor %}
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary" style="height: 38px;">Yuborish</button>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">Barcha Tayinlangan Zamenalar</div>
+    <div class="card-body table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Sana</th>
+                    <th>Dars tafsiloti</th>
+                    <th>Asl O'qituvchi</th>
+                    <th>Zamena O'qituvchi</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for sub in subs %}
+                <tr>
+                    <td>{{ sub.date }}</td>
+                    <td>
+                        <!-- Dars tafsiloti ID orqali olinadi. Odatda alohida join qilish yaxshi, lekin hozir jadvaldan topamiz -->
+                        {% for ls in lessons %}
+                            {% if ls.id == sub.lesson_schedule_id %}
+                                {{ ls.lesson_number }}-dars, {{ cls_map.get(ls.class_id, "?") }} ({{ sub_map.get(ls.subject_id, "?") }})
+                            {% endif %}
+                        {% endfor %}
+                    </td>
+                    <td><span class="badge badge-absent">{{ tch_map.get(sub.original_teacher_id, "Noma'lum") }}</span></td>
+                    <td><span class="badge badge-active">{{ tch_map.get(sub.substitute_teacher_id, "Noma'lum") }}</span></td>
+                </tr>
+                {% else %}
+                <tr><td colspan="4" style="text-align: center;">Zamenalar yo'q.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

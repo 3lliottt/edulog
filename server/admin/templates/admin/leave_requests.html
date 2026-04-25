@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Arizalar — MektepControl{% endblock %}
+{% block topbar_title %}📝 Arizalar{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">O'qituvchi arizalari</h1>
+  <div style="display:flex;gap:8px;">
+    <a href="?status=pending"  class="btn {{ 'btn-primary' if status == 'pending'  else 'btn-outline' }} btn-sm">Kutilmoqda</a>
+    <a href="?status=approved" class="btn {{ 'btn-primary' if status == 'approved' else 'btn-outline' }} btn-sm">Tasdiqlangan</a>
+    <a href="?status=rejected" class="btn {{ 'btn-primary' if status == 'rejected' else 'btn-outline' }} btn-sm">Rad etilgan</a>
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>O'qituvchi</th>
+          <th>Sana</th>
+          <th>Sabab</th>
+          <th>Yuborilgan</th>
+          <th>Holat</th>
+          <th>Amal</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for req in requests %}
+        <tr>
+          <td><strong>{{ uid_map.get(req.teacher_id, 'ID: ' ~ req.teacher_id) }}</strong></td>
+          <td>{{ req.date }}</td>
+          <td style="max-width:280px;">{{ req.reason }}</td>
+          <td style="font-size:.8rem;color:var(--gray-400);">
+            {{ req.created_at.strftime('%d.%m %H:%M') if req.created_at else '—' }}
+          </td>
+          <td>
+            <span class="badge badge-{{ req.status }}">
+              {{ {'pending':'Kutilmoqda','approved':'Tasdiqlandi','rejected':'Rad etildi'}.get(req.status,'—') }}
+            </span>
+          </td>
+          <td>
+            {% if req.status == 'pending' %}
+            <form method="post" action="{{ url_for('admin.review_leave', req_id=req.id) }}"
+                  style="display:flex;gap:6px;align-items:center;">
+              <input type="text" name="note" placeholder="Izoh (ixtiyoriy)" style="max-width:160px;">
+              <button name="action" value="approve" class="btn btn-primary btn-sm">✅</button>
+              <button name="action" value="reject"  class="btn btn-danger btn-sm">❌</button>
+            </form>
+            {% else %}
+              <span style="font-size:.8rem;color:var(--gray-400);">{{ req.admin_note or '—' }}</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" style="text-align:center;padding:32px;color:var(--gray-400);">
+          Ariza topilmadi
+        </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

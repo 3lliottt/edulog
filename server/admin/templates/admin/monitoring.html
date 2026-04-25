@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% block title %}Live Monitoring — MektepControl{% endblock %}
+{% block topbar_title %}📡 Real-vaqt Monitoring{% endblock %}
+
+{% block head %}
+<style>
+  .teacher-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+  .teacher-card {
+    background: #fff; border-radius: 10px; padding: 16px 18px;
+    border: 1px solid var(--gray-200); box-shadow: var(--shadow);
+    transition: border-color .2s;
+  }
+  .teacher-card.active   { border-left: 4px solid var(--success); }
+  .teacher-card.inactive { border-left: 4px solid var(--warning); }
+  .teacher-card.finished { border-left: 4px solid var(--primary); }
+  .teacher-card.not_checked_in { border-left: 4px solid var(--gray-200); }
+  .tc-header { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+  .tc-name   { font-weight:600; font-size:.95rem; }
+  .tc-time   { font-size:.8rem; color:var(--gray-600); margin-top:4px; }
+  .tc-late   { font-size:.78rem; color:var(--danger); margin-top:2px; }
+
+  .notif-panel { margin-bottom: 24px; }
+  .notif-item {
+    display:flex; align-items:flex-start; gap:12px; padding:12px 16px;
+    border-bottom: 1px solid var(--gray-100); font-size:.875rem;
+  }
+  .notif-item:last-child { border-bottom: none; }
+  .notif-type { font-size: 1.2rem; }
+  .notif-msg  { flex:1; }
+  .notif-time { font-size:.75rem; color:var(--gray-400); white-space:nowrap; }
+
+  .updated-bar { font-size:.75rem; color:var(--gray-400); margin-bottom:16px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">O'qituvchilar holati</h1>
+  <div style="display:flex;gap:10px;align-items:center;">
+    <span class="updated-bar">Yangilandi: <span id="updatedAt">—</span></span>
+    <button class="btn btn-outline btn-sm" onclick="loadData()">🔄 Yangilash</button>
+    <button class="btn btn-outline btn-sm" onclick="markAllRead()">✅ Barchasini o'qildi</button>
+  </div>
+</div>
+
+<!-- Bildirishnomalar -->
+<div class="card notif-panel" id="notifPanel" style="display:none;margin-bottom:24px;">
+  <div class="card-header">🔔 Yangi bildirishnomalar</div>
+  <div id="notifList"></div>
+</div>
+
+<!-- O'qituvchilar kartalar -->
+<div class="teacher-grid" id="teacherGrid">
+  <div class="text-muted">Yuklanmoqda...</div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+const ICONS = {
+  active: '🟢', inactive: '🟡', finished: '✅', not_checked_in: '⚪'
+};
+const LABELS = {
+  active: 'Faol', inactive: 'Noaktiv', finished: 'Tugadi', not_checked_in: 'Hali kelmadi'
+};
+const BADGE = {
+  active: 'badge-active', inactive: 'badge-inactive',
+  finished: 'badge-finished', not_checked_in: 'badge-absent'
+};
+
+async function loadData() {
+  try {
+    const r = await fetch('/admin/monitoring/data');
+    const d = await r.json();
+    renderTeachers(d.teachers);
+    document.getElementById('updatedAt').textContent = d.updated_at;
+  } catch(e) {}
+
+  // Bildirishnomalar
+  try {
+    const r2 = await fetch('/api/attendance/notifications');
+    if (r2.ok) {
+      const d2 = await r2.json();
+      renderNotifs(d2.items || []);
+    }
+  } catch(e) {}
+}
+
+function renderTeachers(teachers) {
+  const g = document.getElementById('teacherGrid');
+  if (!teachers.length) { g.innerHTML = '<div class="text-muted">O\'qituvchilar topilmadi</div>'; return; }
+  g.innerHTML = teachers.map(t => `
+    <div class="teacher-card ${t.status}">
+      <div class="tc-header">
+        <span style="font-size:1.3rem">${ICONS[t.status] || '⚪'}</span>
+        <div>
+          <div class="tc-name">${t.full_name}</div>
+          <span class="badge ${BADGE[t.status]}">${LABELS[t.status]}</span>
+        </div>
+      </div>
+      <div class="tc-time">
+        ⏰ Ish boshlanishi: ${t.work_start || '—'}
+        ${t.check_in  ? '<br>📥 Kelgan:  <strong>' + t.check_in + '</strong>' : ''}
+        ${t.check_out ? '<br>📤 Ketgan: <strong>' + t.check_out + '</strong>' : ''}
+        ${t.method    ? ' <small>(' + (t.method === 'geo' ? '📍GPS' : '📶WiFi') + ')</small>' : ''}
+      </div>
+      ${t.late ? '<div class="tc-late">⚠️ Kechikkan</div>' : ''}
+    </div>
+  `).join('');
+}
+
+function renderNotifs(items) {
+  const panel = document.getElementById('notifPanel');
+  const list  = document.getElementById('notifList');
+  if (!items.length) { panel.style.display = 'none'; return; }
+  panel.style.display = 'block';
+  const typeIcons = { zone_exit:'🚪', zone_enter:'🏫', late:'⏰', absent:'❌', inactive:'🔇', leave:'📝' };
+  list.innerHTML = items.map(n => `
+    <div class="notif-item">
+      <span class="notif-type">${typeIcons[n.type] || '🔔'}</span>
+      <div class="notif-msg">
+        <strong>${n.title || ''}</strong><br>${n.message}
+      </div>
+      <span class="notif-time">${n.created_at ? n.created_at.slice(11,16) : ''}</span>
+      <button class="btn btn-outline btn-sm" onclick="readNotif(${n.id}, this)">✓</button>
+    </div>
+  `).join('');
+}
+
+async function readNotif(id, btn) {
+  await fetch('/api/attendance/notifications/read/' + id, {method:'POST'});
+  btn.closest('.notif-item').remove();
+  const list = document.getElementById('notifList');
+  if (!list.children.length) document.getElementById('notifPanel').style.display = 'none';
+}
+
+async function markAllRead() {
+  await fetch('/api/attendance/notifications/read-all', {method:'POST'});
+  document.getElementById('notifPanel').style.display = 'none';
+}
+
+// Avval load, keyin har 30 sek
+loadData();
+setInterval(loadData, 30000);
+</script>
+{% endblock %}

@@ -1,0 +1,50 @@
+{% extends "admin/base.html" %}
+{% block title %}O'quvchilar — EduLog{% endblock %}
+{% block topbar_title %}O'quvchilar va Sinflar{% endblock %}
+
+{% block content %}
+<div class="card mb-4" style="margin-bottom: 24px;">
+    <div class="card-header">Excel fayldan ommaviy yuklash</div>
+    <div class="card-body">
+        <form method="POST" enctype="multipart/form-data" class="flex gap-8 align-center">
+            <input type="file" name="excel_file" accept=".xlsx" required class="form-control" style="max-width: 300px;">
+            <button type="submit" class="btn btn-primary">Yuklash</button>
+        </form>
+        <p class="text-muted mt-16" style="font-size: 0.8rem;">
+            Eslatma: Excel faylining 1-ustunida Sinf nomi (Masalan: 10-A), 2-ustunida O'quvchi ismi bo'lishi kerak. Birinchi qator (Header) hisobga olinmaydi.
+        </p>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">Barcha O'quvchilar ro'yxati</div>
+    <div class="card-body table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Sinf</th>
+                    <th>O'quvchi Ismi</th>
+                    <th>Holati</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for student in students %}
+                <tr>
+                    <td>{{ class_map.get(student.class_id, "Noma'lum") }}</td>
+                    <td>{{ student.full_name }}</td>
+                    <td>
+                        {% if student.is_active %}
+                        <span class="badge badge-active">Faol</span>
+                        {% else %}
+                        <span class="badge badge-inactive">Nofaol</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="3" style="text-align: center;">O'quvchilar yo'q.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

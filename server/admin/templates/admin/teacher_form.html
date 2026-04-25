@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Tahrirlash' if teacher else "Yangi o'qituvchi" }} — MektepControl{% endblock %}
+{% block topbar_title %}{{ 'Tahrirlash' if teacher else "Yangi o'qituvchi" }}{% endblock %}
+
+{% block content %}
+<div class="page-header" style="display: flex; justify-content: space-between; align-items: center;">
+  <h1 class="page-title">{{ "O'qituvchini tahrirlash" if teacher else "Yangi o'qituvchi qo'shish" }}</h1>
+  <div>
+    {% if teacher %}
+    <a href="{{ url_for('admin.teacher_logs', uid=teacher.id) }}" class="btn btn-outline-primary" style="margin-right: 8px;">📍 GPS Loglarini ko'rish</a>
+    {% endif %}
+    <a href="{{ url_for('admin.teachers') }}" class="btn btn-outline">← Orqaga</a>
+  </div>
+</div>
+
+<div class="card" style="max-width:600px;">
+  <div class="card-body">
+    <form method="post">
+      {% if not teacher %}
+      <div class="form-group">
+        <label>Username *</label>
+        <input type="text" name="username" required placeholder="masalan: alisher_t">
+      </div>
+      {% endif %}
+
+      <div class="form-group">
+        <label>Ismi sharifi *</label>
+        <input type="text" name="full_name" required
+               value="{{ teacher.full_name if teacher else '' }}"
+               placeholder="To'liq ismi">
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Ish boshlanish vaqti</label>
+          <input type="time" name="work_start"
+                 value="{{ teacher.work_start if teacher else '08:00' }}">
+        </div>
+        <div class="form-group">
+          <label>Ish tugash vaqti</label>
+          <input type="time" name="work_end"
+                 value="{{ teacher.work_end if teacher else '17:00' }}">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Kechikish imtiyozi (daqiqa)</label>
+        <input type="number" name="grace_minutes" min="0" max="60"
+               value="{{ teacher.grace_minutes if teacher else 15 }}">
+        <small style="color:var(--gray-400);font-size:.8rem;">
+          Ish boshlanish vaqtidan necha daqiqa keyin kelsa ham kechikmasdan hisoblanadi
+        </small>
+      </div>
+
+      <div class="form-group">
+        <label>{{ "Yangi parol (bo'sh qoldirsa o'zgarmaydi)" if teacher else "Parol *" }}</label>
+        <input type="password" name="password" {{ 'required' if not teacher }}
+               placeholder="{{ '******' if teacher else 'Parolni kiriting' }}">
+      </div>
+
+      {% if teacher %}
+      <div class="form-group">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+          <input type="checkbox" name="is_active" {{ 'checked' if teacher.is_active }}>
+          Faol holat
+        </label>
+      </div>
+      {% endif %}
+
+      <div style="display:flex;gap:10px;margin-top:8px;">
+        <button class="btn btn-primary" type="submit">
+          {{ '✅ Saqlash' if teacher else "➕ Qo'shish" }}
+        </button>
+        <a href="{{ url_for('admin.teachers') }}" class="btn btn-outline">Bekor qilish</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

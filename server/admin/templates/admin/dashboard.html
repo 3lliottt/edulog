@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — MektepControl{% endblock %}
+{% block topbar_title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">Bugungi holat — {{ today.strftime('%d.%m.%Y') }}</h1>
+</div>
+
+<!-- Statistika kartalar -->
+<div class="stats-grid">
+  <div class="stat-card blue">
+    <div class="stat-value">{{ total }}</div>
+    <div class="stat-label">Jami o'qituvchilar</div>
+  </div>
+  <div class="stat-card green">
+    <div class="stat-value">{{ active_now }}</div>
+    <div class="stat-label">Hozir faol</div>
+  </div>
+  <div class="stat-card green">
+    <div class="stat-value">{{ checked_in }}</div>
+    <div class="stat-label">Bugun kelgan</div>
+  </div>
+  <div class="stat-card orange">
+    <div class="stat-value">{{ late_today }}</div>
+    <div class="stat-label">Kechikkan</div>
+  </div>
+  <div class="stat-card red">
+    <div class="stat-value">{{ not_arrived }}</div>
+    <div class="stat-label">Hali kelmagani</div>
+  </div>
+  <div class="stat-card blue">
+    <div class="stat-value">{{ finished_today }}</div>
+    <div class="stat-label">Ish tugagan</div>
+  </div>
+</div>
+
+{% if unread_notifs > 0 %}
+<div class="alert alert-warning">
+  📢 <strong>{{ unread_notifs }} ta o'qilmagan bildirishnoma</strong> mavjud.
+  <a href="{{ url_for('admin.monitoring') }}">Monitoringga o'tish →</a>
+</div>
+{% endif %}
+
+<div class="card">
+  <div class="card-header">
+    📊 Tezkor havolalar
+  </div>
+  <div class="card-body" style="display:flex;gap:12px;flex-wrap:wrap;">
+    <a href="{{ url_for('admin.monitoring') }}" class="btn btn-primary">📡 Live Monitoring</a>
+    <a href="{{ url_for('admin.teachers') }}" class="btn btn-outline">👥 O'qituvchilar</a>
+    <a href="{{ url_for('admin.leave_requests') }}" class="btn btn-outline">📝 Arizalar</a>
+    <a href="{{ url_for('admin.reports') }}" class="btn btn-outline">📊 Hisobotlar</a>
+    <a href="{{ url_for('admin.settings') }}" class="btn btn-outline">⚙️ Sozlamalar</a>
+  </div>
+</div>
+{% endblock %}

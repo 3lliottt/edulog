@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block title %}Sozlamalar — MektepControl{% endblock %}
+{% block topbar_title %}⚙️ Sozlamalar{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">Maktab va tizim sozlamalari</h1>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start;">
+
+  <!-- ── Maktab ma'lumotlari ── -->
+  <div style="display:flex;flex-direction:column;gap:24px;">
+    <!-- Dastur Logotipi -->
+    <div class="card">
+      <div class="card-header">🖼️ Dastur logotipi</div>
+      <div class="card-body">
+        <form method="post" action="{{ url_for('admin.save_logo') }}" enctype="multipart/form-data" style="display:flex;align-items:center;gap:16px;">
+          <img src="{{ url_for('admin.static', filename='img/logo.png') }}?v={{ range(1, 10000) | random }}" alt="Joriy logo" style="width:64px;height:64px;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,0.1);object-fit:cover;background:#1D4ED8;">
+          <div style="flex:1;">
+            <label style="margin-bottom:8px;">Yangi logotip yuklash (PNG formatda)</label>
+            <input type="file" name="logo" accept=".png" required style="width:100%;padding:8px;border:1px solid var(--gray-200);border-radius:8px;">
+          </div>
+          <button class="btn btn-primary" type="submit" style="align-self:flex-end;">Yuklash</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Maktab formasi -->
+    <div class="card">
+    <div class="card-header">🏫 Maktab ma'lumotlari</div>
+    <div class="card-body">
+      <form method="post" action="{{ url_for('admin.save_school') }}">
+        <div class="form-group">
+          <label>Maktab nomi</label>
+          <input type="text" name="name" value="{{ school.name if school else '' }}" placeholder="1-sonli maktab">
+        </div>
+        <div class="form-group">
+          <label>Manzil</label>
+          <input type="text" name="address" value="{{ school.address if school else '' }}" placeholder="Toshkent shahri, ...">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Latitude (kenglik)</label>
+            <input type="number" name="latitude" step="0.0001"
+                   value="{{ school.latitude if school else 41.2995 }}">
+          </div>
+          <div class="form-group">
+            <label>Longitude (uzunlik)</label>
+            <input type="number" name="longitude" step="0.0001"
+                   value="{{ school.longitude if school else 69.2401 }}">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>GPS radius (metr)</label>
+            <input type="number" name="geo_radius" value="{{ school.geo_radius if school else 200 }}">
+          </div>
+          <div class="form-group">
+            <label>Wi-Fi radius (metr)</label>
+            <input type="number" name="wifi_radius" value="{{ school.wifi_radius if school else 600 }}">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Maktab Wi-Fi nomlari (SSID)</label>
+          <textarea name="wifi_ssids" placeholder="Har bir SSID ni yangi qatorga yozing">{{ (school.wifi_ssids | join('\n')) if school else '' }}</textarea>
+          <small style="color:var(--gray-400);font-size:.8rem;">Har bir tarmoq nomi alohida qatorda</small>
+        </div>
+        <button class="btn btn-primary" type="submit">💾 Maktabni saqlash</button>
+      </form>
+    </div>
+    </div>
+  </div>
+</div>
+
+  <!-- ── Dinamik sozlamalar ── -->
+  <div class="card">
+    <div class="card-header">🔧 Tizim sozlamalari</div>
+    <div class="card-body">
+      <form method="post" action="{{ url_for('admin.save_config') }}">
+        {% for cfg in configs %}
+          {% if cfg.key not in ('app_primary_color', 'app_secondary_color', 'app_font', 'fcm_server_key') %}
+          <div class="form-group">
+            <label>{{ cfg.description or cfg.key }}</label>
+            <input type="text" name="{{ cfg.key }}" value="{{ cfg.value }}">
+          </div>
+          {% endif %}
+        {% endfor %}
+        <button class="btn btn-primary" type="submit">💾 Sozlamalarni saqlash</button>
+      </form>
+    </div>
+  </div>
+  <!-- ── Mobil layout ── -->
+  <div class="card">
+    <div class="card-header">📱 Mobil bo'limlar (Layout)</div>
+    <div class="card-body">
+      <p style="font-size:.875rem;color:var(--gray-600);margin-bottom:12px;">
+        Mobil ilovadagi bo'limlarni API orqali boshqaring:
+      </p>
+      <code style="display:block;background:var(--gray-50);padding:12px;border-radius:8px;font-size:.8rem;margin-bottom:12px;">
+        PUT /api/app/layout<br>
+        { "sections": [...] }
+      </code>
+      <div style="font-size:.8rem;color:var(--gray-400);">
+        Layout versiyasi: <strong>{{ layout.version if layout else 0 }}</strong><br>
+        Bo'limlar soni: <strong>{{ layout.sections | length if layout else 0 }}</strong>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ── Danger Zone ── -->
+<div class="card mt-4" style="border: 1px solid #ef4444;">
+  <div class="card-header" style="background-color: #fef2f2; color: #b91c1c; border-bottom: 1px solid #fca5a5;">
+    ⚠️ Xavfli Hudud (Danger Zone)
+  </div>
+  <div class="card-body">
+    <p style="color: var(--gray-600); margin-bottom: 16px;">
+      <strong>Ma'lumotlarni o'chirish:</strong> Bu amal quyidagilarni bajaradi:
+    </p>
+    <ul style="color: var(--gray-600); margin-bottom: 24px; padding-left: 20px;">
+      <li>Barcha o'qituvchilarning kelish/ketish tarixlari, arizalari va bildirishnomalari <strong>butunlay o'chiriladi</strong>.</li>
+      <li>Barcha o'qituvchilarning sozlamalari (ish vaqti, imtiyoz) standart holatga (08:00 - 17:00, 15 daq) qaytariladi va faollashtiriladi.</li>
+      <li>Tizim sozlamalari va mobil ilova dizayni boshlang'ich holatga tushadi.</li>
+    </ul>
+    
+    <form method="post" action="{{ url_for('admin.danger_reset') }}" 
+          onsubmit="return confirm('Siz haqiqatan ham barcha ma\'lumotlarni o\'chirmoqchimisiz? Buning ortga qaytish imkoni yo\'q!')">
+      <button class="btn" style="background-color: #ef4444; color: white;" type="submit">
+        🗑️ Barcha ma'lumotlarni o'chirish
+      </button>
+    </form>
+  </div>
+</div>
+
+{% endblock %}

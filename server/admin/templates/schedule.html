@@ -1,0 +1,137 @@
+{% extends "admin/base.html" %}
+{% block title %}Dars Jadvali — EduLog{% endblock %}
+{% block topbar_title %}Dars jadvallari va Sozlamalar{% endblock %}
+
+{% block content %}
+<div class="stats-grid">
+    <div class="card">
+        <div class="card-header">Yangi Fan qo'shish</div>
+        <div class="card-body">
+            <form method="POST">
+                <input type="hidden" name="action" value="add_subject">
+                <div class="form-group">
+                    <input type="text" name="name" placeholder="Masalan: Matematika" required>
+                </div>
+                <button type="submit" class="btn btn-primary">Qo'shish</button>
+            </form>
+            <div class="mt-16" style="font-size: 0.8rem;">
+                Mavjud fanlar: 
+                {% for s in subjects %}{{ s.name }}{% if not loop.last %}, {% endif %}{% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">Qo'ng'iroqlar Jadvali (Bell)</div>
+        <div class="card-body">
+            <form method="POST">
+                <input type="hidden" name="action" value="add_bell">
+                <div class="form-row">
+                    <div class="form-group"><input type="number" name="lesson_number" placeholder="Dars tartibi (1)" required min="1"></div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><input type="time" name="start_time" required></div>
+                    <div class="form-group"><input type="time" name="end_time" required></div>
+                </div>
+                <button type="submit" class="btn btn-primary">Qo'shish</button>
+            </form>
+            <hr style="margin: 16px 0; border:0; border-top:1px solid var(--gray-200);">
+            <div style="font-size: 0.8rem;">
+                {% for b in bells %}
+                <div><b>{{ b.lesson_number }}-dars:</b> {{ b.start_time }} - {{ b.end_time }}</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-4" style="margin-bottom: 24px;">
+    <div class="card-header">Bayramlar / Dam olish kunlari</div>
+    <div class="card-body">
+        <form method="POST" class="flex gap-8 align-center">
+            <input type="hidden" name="action" value="add_holiday">
+            <input type="date" name="date" required class="form-control" style="max-width: 200px;">
+            <input type="text" name="reason" placeholder="Sababi (Ixtiyoriy)" class="form-control" style="max-width: 300px;">
+            <button type="submit" class="btn btn-primary">Qo'shish</button>
+        </form>
+        <div class="mt-16">
+            {% for h in holidays %}
+            <span class="badge badge-inactive">{{ h.date }} - {{ h.reason or "Dam olish" }}</span>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">Dars Jadvalini Boshqarish</div>
+    <div class="card-body">
+        <form method="POST" class="form-row" style="grid-template-columns: 1fr 1fr 1fr 1fr 1fr auto; align-items: end;">
+            <input type="hidden" name="action" value="add_lesson">
+            
+            <div class="form-group" style="margin-bottom:0;">
+                <label>Kuni</label>
+                <select name="day_of_week" required>
+                    <option value="1">Dushanba</option>
+                    <option value="2">Seshanba</option>
+                    <option value="3">Chorshanba</option>
+                    <option value="4">Payshanba</option>
+                    <option value="5">Juma</option>
+                    <option value="6">Shanba</option>
+                </select>
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+                <label>Dars tartibi</label>
+                <input type="number" name="lesson_number" min="1" max="10" required>
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+                <label>Sinf</label>
+                <select name="class_id" required>
+                    {% for c in classes %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+                <label>Fan</label>
+                <select name="subject_id" required>
+                    {% for s in subjects %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+                <label>O'qituvchi</label>
+                <select name="teacher_id" required>
+                    {% for t in teachers %}<option value="{{ t.id }}">{{ t.full_name }}</option>{% endfor %}
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary" style="height: 38px;">Saqlash</button>
+        </form>
+
+        <hr style="margin: 20px 0; border:0; border-top:1px solid var(--gray-200);">
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Hafta Kuni</th>
+                        <th>Dars №</th>
+                        <th>Sinf</th>
+                        <th>Fan</th>
+                        <th>O'qituvchi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for ls in lessons %}
+                    <tr>
+                        <td>{{ ["-", "Dushanba", "Seshanba", "Chorshanba", "Payshanba", "Juma", "Shanba", "Yakshanba"][ls.day_of_week] }}</td>
+                        <td>{{ ls.lesson_number }}</td>
+                        <td>{{ cls_map.get(ls.class_id, "?") }}</td>
+                        <td>{{ sub_map.get(ls.subject_id, "?") }}</td>
+                        <td>{{ tch_map.get(ls.teacher_id, "?") }}</td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="5" style="text-align: center;">Jadval bo'sh</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

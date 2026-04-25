@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}{{ teacher.full_name }} Loglari — MektepControl{% endblock %}
+{% block topbar_title %}📍 {{ teacher.full_name }} GPS Loglari{% endblock %}
+
+{% block content %}
+<div class="page-header" style="display: flex; justify-content: space-between; align-items: center;">
+  <h1 class="page-title">{{ teacher.full_name }} — Oxirgi GPS kuzatuvlar (Har 30 soniyada)</h1>
+  <a href="{{ url_for('admin.edit_teacher', uid=teacher.id) }}" class="btn btn-outline-secondary">Qaytish</a>
+</div>
+
+<div class="card">
+  <div class="card-body">
+    {% if logs %}
+    <div class="table-responsive">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Vaqt</th>
+            <th>Holat</th>
+            <th>Masofa (m)</th>
+            <th>Koordinata (Lat, Lon)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for log in logs %}
+          <tr>
+            <td>{{ log.timestamp.strftime('%Y-%m-%d %H:%M:%S') }} UTC</td>
+            <td>
+              {% if log.in_zone %}
+                <span style="color: green; font-weight: bold;">✅ Maktabda</span>
+              {% else %}
+                <span style="color: red; font-weight: bold;">❌ Tashqarida</span>
+              {% endif %}
+            </td>
+            <td>{{ log.distance_m | round(1) if log.distance_m else 'N/A' }} m</td>
+            <td>
+              {% if log.latitude and log.longitude %}
+                <a href="https://www.google.com/maps/search/?api=1&query={{ log.latitude }},{{ log.longitude }}" target="_blank">
+                  {{ log.latitude | round(5) }}, {{ log.longitude | round(5) }}
+                </a>
+              {% else %}
+                Topilmadi
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p style="color: var(--gray-500); text-align: center; margin: 2rem 0;">Hech qanday GPS loglari topilmadi.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
